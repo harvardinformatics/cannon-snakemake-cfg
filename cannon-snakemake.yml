@@ -1,0 +1,156 @@
+################################################################################
+# SLURM Partition Configuration for Snakemake Auto-Selection
+################################################################################
+#
+# This configuration enables automatic partition selection for Snakemake workflows
+# using the snakemake-slurm-executor plugin. The plugin will automatically choose
+# the most appropriate partition based on each job's resource requirements.
+#
+# Usage:
+#   snakemake --executor slurm --slurm-partition-config cannon-snakemake.yaml ...
+#
+# How it works:
+#   - Jobs without explicit slurm_partition resources will be automatically assigned
+#   - The plugin scores each partition based on how well it matches job requirements
+#   - Higher utilization scores are preferred (e.g., 8 CPUs fits better on 16-CPU 
+#     partition than 64-CPU partition)
+#   - Jobs explicitly specifying slurm_partition, either within the rule or with a
+#     workflow profile, will bypass auto-selection
+#
+# Partition Priority Strategy:
+#   - Short jobs (<3 days): Prefer 'shared' or 'sapphire' for standard compute
+#   - Long jobs (>3 days): Auto-select 'intermediate' or 'bigmem_intermediate'
+#   - High memory jobs: Auto-select 'bigmem' or 'bigmem_intermediate'
+#   - GPU jobs: Auto-select 'gpu' or 'gpu_h200' based on requirements
+#
+# Notes:
+#   - Test partitions are commented out due to strict per-user limits
+#   - Requeue partitions are commented out due to preemption risks
+#   - If copied, available clusters can be specified by commenting/uncommenting sections
+#   - All time limits are specified in minutes
+#   - Memory values are in MB
+#
+# Cluster Information:
+#   - Facility:      Harvard University FAS Research Computing and FAS Informatics
+#   - Cluster Name:  Cannon
+#   - Documentation: https://docs.rc.fas.harvard.edu/
+#
+# Plugin documentation:
+#   - https://snakemake.github.io/snakemake-plugin-catalog/plugins/executor/slurm.html
+#   - https://github.com/snakemake/snakemake-executor-plugin-slurm/blob/main/docs/further.md
+#
+# Created:      December 2025
+# Last Updated: December 2025
+################################################################################
+
+partitions:
+  # Standard compute partition - Sapphire Rapids
+  sapphire:
+    max_runtime: 4320  # 3 days
+    max_mem_mb: 990000  # 990 GB
+    max_cpus_per_task: 112
+    max_nodes: 1
+    max_threads: 112
+
+  # Shared compute partition - Cascade Lake
+  shared:
+    max_runtime: 4320  # 3 days
+    max_mem_mb: 184000  # 184 GB
+    max_cpus_per_task: 48
+    max_nodes: 1
+    max_threads: 48
+
+  # High memory partition - Sapphire Rapids
+  bigmem:
+    max_runtime: 4320  # 3 days
+    max_mem_mb: 1988000  # 1988 GB
+    max_cpus_per_task: 112
+    max_nodes: 1
+    max_threads: 112
+
+  # High memory intermediate (longer runtime) - Ice Lake
+  bigmem_intermediate:
+    max_runtime: 20160  # 14 days
+    max_mem_mb: 2000000  # 2000 GB
+    max_cpus_per_task: 64
+    max_nodes: 1
+    max_threads: 64
+
+  # GPU partition with A100 - Ice Lake
+  gpu:
+    max_runtime: 4320  # 3 days
+    max_mem_mb: 990000  # 990 GB
+    max_cpus_per_task: 64
+    max_nodes: 1
+    max_threads: 64
+    max_gpu: 4
+    available_gpu_models: ["a100"]
+    max_cpus_per_gpu: 16  # 64 CPUs / 4 GPUs
+
+  # GPU partition with H200 - Sapphire Rapids
+  gpu_h200:
+    max_runtime: 4320  # 3 days
+    max_mem_mb: 990000  # 990 GB
+    max_cpus_per_task: 112
+    max_nodes: 1
+    max_threads: 112
+    max_gpu: 4
+    available_gpu_models: ["h200"]
+    max_cpus_per_gpu: 28  # 112 CPUs / 4 GPUs
+
+  # Intermediate partition (longer runtime) - Sapphire Rapids
+  intermediate:
+    max_runtime: 20160  # 14 days
+    max_mem_mb: 990000  # 990 GB
+    max_cpus_per_task: 112
+    max_nodes: 1
+    max_threads: 112
+
+  # Unrestricted partition (no time limit) - Cascade Lake
+  unrestricted:
+    # max_runtime: unlimited (omit for no limit)
+    max_mem_mb: 184000  # 184 GB
+    max_cpus_per_task: 48
+    max_nodes: 1
+    max_threads: 48
+
+################################################################################
+
+  # # Test partition - Sapphire Rapids (12 hour limit, max 112 cores total)
+  # test:
+  #   max_runtime: 720  # 12 hours
+  #   max_mem_mb: 990000  # 990 GB
+  #   max_cpus_per_task: 112  # Note: cluster has max 112 cores total limit
+  #   max_nodes: 1
+  #   max_threads: 112
+
+  # # GPU test partition - Ice Lake (A100 MIG instances)
+  # gpu_test:
+  #   max_runtime: 720  # 12 hours
+  #   max_mem_mb: 487000  # 487 GB
+  #   max_cpus_per_task: 64  # Note: cluster has max 64 cores total limit
+  #   max_nodes: 1
+  #   max_threads: 64
+  #   max_gpu: 8  # 8 A100 MIG 3g.20GB per node, limit 8 per job
+  #   available_gpu_models: ["a100_mig"]
+  #   max_cpus_per_gpu: 8  # 64 CPUs / 8 GPUs
+
+  # Requeue partitions (varying resources - use conservative estimates or omit)
+  # serial_requeue:
+  #   max_runtime: 4320  # 3 days
+  #   # Resources vary - jobs may be preempted
+  
+  # gpu_requeue:
+  #   max_runtime: 4320  # 3 days
+  #   max_gpu: 1
+  #   # Resources vary - jobs may be preempted
+
+  # remoteviz partition is currently down, so commented out
+  # remoteviz:
+  #   max_runtime: 4320  # 3 days
+  #   max_mem_mb: 373000  # 373 GB
+  #   max_cpus_per_task: 32
+  #   max_gpu: 1
+  #   available_gpu_models: ["v100"]
+
+################################################################################
